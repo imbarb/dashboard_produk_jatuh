@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Analisis Produk Jatuh</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #ef4444;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+    <!-- Header / Navbar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-red-100 text-red-600 rounded-xl">
+                    <i class="fa-solid fa-chart-line text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-slate-900 tracking-tight">Dashboard Produk Jatuh (Waste Tracker)</h1>
+                    <p class="text-xs text-slate-500">Analisis Tren Mesin Spiral 1, Spiral 2, Ishida, & Autonic</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 text-xs bg-slate-100 px-3 py-1.5 rounded-lg text-slate-600 font-medium">
+                <span id="connection-status" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span id="connection-text">Terhubung ke Database</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Form Input Data Baru -->
+        <section class="bg-gradient-to-r from-red-50 to-orange-50 rounded-2xl border border-red-200 p-6 mb-8 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-plus-circle text-red-600"></i>
+                    <h2 class="text-sm font-semibold text-slate-700 uppercase tracking-wider">Input Data Produk Jatuh</h2>
+                </div>
+                <button onclick="toggleFormSection()" id="toggle-form-btn" class="text-xs px-3 py-1.5 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-all">
+                    <i class="fa-solid fa-chevron-up"></i> Sembunyikan
+                </button>
+            </div>
+            
+            <div id="form-section">
+                <form id="waste-form" class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                    <!-- Input Tanggal -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tanggal <span class="text-red-500">*</span></label>
+                        <input type="date" id="input-tanggal" required class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
+                    </div>
+                    
+                    <!-- Input Shift -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Shift <span class="text-red-500">*</span></label>
+                        <select id="input-shift" required class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
+                            <option value="">Pilih Shift</option>
+                            <option value="PAGI">PAGI</option>
+                            <option value="MALAM">MALAM</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Input Mesin -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Mesin <span class="text-red-500">*</span></label>
+                        <select id="input-mesin" required class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
+                            <option value="">Pilih Mesin</option>
+                            <option value="SPIRAL 1">SPIRAL 1</option>
+                            <option value="SPIRAL 2">SPIRAL 2</option>
+                            <option value="ISHIDA">ISHIDA</option>
+                            <option value="AUTONIC">AUTONIC</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Input Produk -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Produk <span class="text-red-500">*</span></label>
+                        <input type="text" id="input-produk" placeholder="Nama Produk" required class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
+                    </div>
+                    
+                    <!-- Input KG -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Berat (KG) <span class="text-red-500">*</span></label>
+                        <input type="number" id="input-kg" step="0.01" min="0" placeholder="0.00" required class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
+                    </div>
+                </form>
+                
+                <!-- Action Buttons -->
+                <div class="mt-4 flex gap-3">
+                    <button onclick="submitForm()" class="flex items-center gap-2 px-4 py-2 bg-red-600 text-white text-sm font-semibold rounded-xl hover:bg-red-700 transition-all shadow-sm">
+                        <i class="fa-solid fa-save"></i>
+                        <span id="submit-btn-text">Simpan Data</span>
+                    </button>
+                    <button onclick="resetForm()" type="button" class="flex items-center gap-2 px-4 py-2 bg-slate-200 text-slate-700 text-sm font-semibold rounded-xl hover:bg-slate-300 transition-all">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        Reset
+                    </button>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Filter Bar -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-6 mb-8 shadow-sm">
+            <div class="flex items-center gap-2 mb-4">
+                <i class="fa-solid fa-filter text-slate-400"></i>
+                <h2 class="text-sm font-semibold text-slate-700 uppercase tracking-wider">Panel Filter Data</h2>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <!-- Filter Tanggal -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Tanggal</label>
+                    <select id="filter-date" onchange="updateDashboard()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
+                        <option value="ALL">Semua Tanggal</option>
+                    </select>
+                </div>
+                <!-- Filter Shift -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Shift Kerja</label>
+                    <select id="filter-shift" onchange="updateDashboard()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
+                        <option value="ALL">Semua Shift</option>
+                        <option value="PAGI">PAGI</option>
+                        <option value="MALAM">MALAM</option>
+                    </select>
+                </div>
+                <!-- Filter Mesin -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Mesin</label>
+                    <select id="filter-machine" onchange="updateDashboard()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
+                        <option value="ALL">Semua Mesin</option>
+                        <option value="SPIRAL 1">SPIRAL 1</option>
+                        <option value="SPIRAL 2">SPIRAL 2</option>
+                        <option value="ISHIDA">ISHIDA</option>
+                        <option value="AUTONIC">AUTONIC</option>
+                    </select>
+                </div>
+                <!-- Filter Produk -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Jenis Produk</label>
+                    <select id="filter-product" onchange="updateDashboard()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
+                        <option value="ALL">Semua Produk</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- KPI Cards / Ringkasan Cepat -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- Card 1: Total KG -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 flex items-center justify-between shadow-sm">
+                <div>
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Produk Jatuh</p>
+                    <h3 id="card-total-kg" class="text-3xl font-extrabold text-slate-900 mt-1"><span class="loading-spinner"></span></h3>
+                    <p class="text-xs text-red-500 font-medium mt-1"><i class="fa-solid fa-arrow-trend-up"></i> Seluruh Mesin</p>
+                </div>
+                <div class="p-4 bg-red-50 text-red-600 rounded-xl">
+                    <i class="fa-solid fa-weight-scale text-2xl"></i>
+                </div>
+            </div>
+            <!-- Card 2: Top Waste Machine -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 flex items-center justify-between shadow-sm">
+                <div>
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Mesin Paling Bermasalah</p>
+                    <h3 id="card-top-machine" class="text-xl font-bold text-slate-900 mt-2"><span class="loading-spinner"></span></h3>
+                    <p id="card-top-machine-kg" class="text-xs text-slate-500 mt-1">Memuat...</p>
+                </div>
+                <div class="p-4 bg-orange-50 text-orange-600 rounded-xl">
+                    <i class="fa-solid fa-gears text-2xl"></i>
+                </div>
+            </div>
+            <!-- Card 3: Top Waste Product -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 flex items-center justify-between shadow-sm">
+                <div>
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Produk Terbanyak Jatuh</p>
+                    <h3 id="card-top-product" class="text-xl font-bold text-slate-900 mt-2"><span class="loading-spinner"></span></h3>
+                    <p id="card-top-product-kg" class="text-xs text-slate-500 mt-1">Memuat...</p>
+                </div>
+                <div class="p-4 bg-yellow-50 text-yellow-600 rounded-xl">
+                    <i class="fa-solid fa-box-open text-2xl"></i>
+                </div>
+            </div>
+            <!-- Card 4: Peak Date -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 flex items-center justify-between shadow-sm">
+                <div>
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Tanggal Kejadian Puncak</p>
+                    <h3 id="card-peak-date" class="text-lg font-bold text-slate-900 mt-2"><span class="loading-spinner"></span></h3>
+                    <p id="card-peak-kg" class="text-xs text-slate-500 mt-1">Memuat...</p>
+                </div>
+                <div class="p-4 bg-blue-50 text-blue-600 rounded-xl">
+                    <i class="fa-solid fa-calendar-day text-2xl"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- Charts Grid -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+            <!-- Line Chart: Tren Mesin (Spiral 1, 2, Ishida, Autonic) -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm lg:col-span-2">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Grafik Tren Harian Per Mesin</h3>
+                        <p class="text-xs text-slate-500">Pergerakan bobot produk jatuh harian per lini mesin</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-red-50 text-red-700">
+                            <span class="w-1.5 h-1.5 rounded-full bg-red-600"></span> Tren
+                        </span>
+                    </div>
+                </div>
+                <div class="relative h-80">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Doughnut Chart: Kontribusi Mesin -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                <div class="mb-6">
+                    <h3 class="text-base font-bold text-slate-900">Porsi Kerugian per Mesin</h3>
+                    <p class="text-xs text-slate-500">Persentase kontribusi produk jatuh dari tiap stasiun kerja</p>
+                </div>
+                <div class="relative h-64 flex justify-center items-center">
+                    <canvas id="machineDonutChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bottom Grid: Bar chart for products and Data Table -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Bar Chart: Top Products -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm lg:col-span-1">
+                <div class="mb-6">
+                    <h3 class="text-base font-bold text-slate-900">5 Produk Dengan Waste Tertinggi</h3>
+                    <p class="text-xs text-slate-500">Kategori produk yang perlu perhatian khusus</p>
+                </div>
+                <div class="relative h-80">
+                    <canvas id="productBarChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Data Table -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm lg:col-span-2 flex flex-col">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Rincian Log Produk Jatuh</h3>
+                        <p class="text-xs text-slate-500">Daftar pencatatan real-time berdasarkan filter yang dipilih</p>
+                    </div>
+                    <span id="table-row-count" class="text-xs font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">-- baris data</span>
+                </div>
+                <div class="overflow-x-auto flex-1 max-h-80 border border-slate-100 rounded-xl">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-50 text-slate-400 font-semibold text-xs uppercase tracking-wider sticky top-0">
+                            <tr>
+                                <th class="py-3 px-4">Tanggal</th>
+                                <th class="py-3 px-4">Shift</th>
+                                <th class="py-3 px-4">Mesin</th>
+                                <th class="py-3 px-4">Produk</th>
+                                <th class="py-3 px-4 text-right">Berat (KG)</th>
+                                <th class="py-3 px-4 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="data-table-body" class="divide-y divide-slate-100 text-slate-700">
+                            <tr>
+                                <td colspan="5" class="text-center py-8 text-slate-400">
+                                    <span class="loading-spinner"></span> Memuat data...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-8 mt-16 text-center text-xs text-slate-400">
+        <p>&copy; 2026 Dashboard Waste Management. Dibuat khusus untuk perbaikan kualitas operasional lini produksi.</p>
+        <p class="mt-1">Backend API: Node.js + PostgreSQL</p>
+    </footer>
+
+    <!-- Logic Script -->
+    <script>
+        // ============================================
+        // KONFIGURASI API
+        // ============================================
+        const API_BASE_URL = 'http://localhost:3000/api';
+
+        // State untuk edit mode
+        let editMode = false;
+        let editId = null;
+
+        // Inisialisasi Chart secara global
+        let trendChart;
+        let machineDonutChart;
+        let productBarChart;
+
+        // Cache data filter
+        let filterData = {
+            tanggal: [],
+            produk: []
+        };
+
+        // Ambil elemen-elemen UI
+        const filterDate = document.getElementById('filter-date');
+        const filterShift = document.getElementById('filter-shift');
+        const filterMachine = document.getElementById('filter-machine');
+        const filterProduct = document.getElementById('filter-product');
+
+        // ============================================
+        // FUNGSI HELPER
+        // ============================================
+        
+        // Toggle visibility form section
+        function toggleFormSection() {
+            const formSection = document.getElementById('form-section');
+            const toggleBtn = document.getElementById('toggle-form-btn');
+            
+            if (formSection.style.display === 'none') {
+                formSection.style.display = 'block';
+                toggleBtn.innerHTML = '<i class="fa-solid fa-chevron-up"></i> Sembunyikan';
+            } else {
+                formSection.style.display = 'none';
+                toggleBtn.innerHTML = '<i class="fa-solid fa-chevron-down"></i> Tampilkan';
+            }
+        }
+
+        // Format tanggal untuk display
+        function formatTanggal(dateStr) {
+            if (!dateStr || dateStr === 'N/A') return 'N/A';
+            
+            // Handle ISO format (YYYY-MM-DDTHH:mm:ss.sssZ)
+            let date;
+            if (dateStr.includes('T')) {
+                date = new Date(dateStr);
+                const day = date.getDate();
+                const month = date.getMonth();
+                const year = date.getFullYear();
+                const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+                return `${day} ${months[month]} ${year}`;
+            }
+            
+            // Handle standard format (YYYY-MM-DD)
+            const parts = dateStr.split('-');
+            if (parts.length === 3) {
+                const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+                const monthName = months[parseInt(parts[1]) - 1] || parts[1];
+                return `${parseInt(parts[2])} ${monthName} ${parts[0]}`;
+            }
+            
+            return dateStr;
+        }
+
+        // Format tanggal pendek
+        function formatTanggalShort(dateStr) {
+            if (!dateStr) return '-';
+            
+            // Handle ISO format (YYYY-MM-DDTHH:mm:ss.sssZ)
+            let date;
+            if (dateStr.includes('T')) {
+                date = new Date(dateStr);
+                const day = String(date.getDate()).padStart(2, '0');
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                return `${day}/${month}`;
+            }
+            
+            // Handle standard format (YYYY-MM-DD)
+            const parts = dateStr.split('-');
+            if (parts.length === 3) {
+                return `${parts[2]}/${parts[1]}`;
+            }
+            
+            return dateStr;
+        }
+
+        // ============================================
+        // FUNGSI API CALLS
+        // ============================================
+
+        // Fetch dengan error handling
+        async function fetchAPI(endpoint, options = {}) {
+            try {
+                const response = await fetch(`${API_BASE_URL}${endpoint}`, options);
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                return await response.json();
+            } catch (error) {
+                console.error(`Error fetching ${endpoint}:`, error);
+                throw error;
+            }
+        }
+
+        // Submit form (Create atau Update)
+        async function submitForm() {
+            const tanggal = document.getElementById('input-tanggal').value;
+            const shift = document.getElementById('input-shift').value;
+            const mesin = document.getElementById('input-mesin').value;
+            const produk = document.getElementById('input-produk').value;
+            const kg = document.getElementById('input-kg').value;
+
+            // Validasi
+            if (!tanggal || !shift || !mesin || !produk || !kg) {
+                alert('❌ Semua field harus diisi!');
+                return;
+            }
+
+            const data = { tanggal, shift, mesin, produk, kg: parseFloat(kg) };
+
+            try {
+                const submitBtn = document.getElementById('submit-btn-text');
+                submitBtn.innerHTML = '<span class="loading-spinner"></span> Menyimpan...';
+
+                let result;
+                if (editMode) {
+                    // Update existing data
+                    result = await fetchAPI(`/waste/${editId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                } else {
+                    // Create new data
+                    result = await fetchAPI('/waste', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                }
+
+                if (result.success) {
+                    alert(editMode ? '✅ Data berhasil diupdate!' : '✅ Data berhasil disimpan!');
+                    resetForm();
+                    await updateDashboard();
+                } else {
+                    alert('❌ Gagal menyimpan data: ' + result.error);
+                }
+
+                submitBtn.textContent = 'Simpan Data';
+            } catch (error) {
+                alert('❌ Error: ' + error.message);
+                document.getElementById('submit-btn-text').textContent = 'Simpan Data';
+            }
+        }
+
+        // Reset form
+        function resetForm() {
+            document.getElementById('waste-form').reset();
+            editMode = false;
+            editId = null;
+            document.getElementById('submit-btn-text').textContent = 'Simpan Data';
+        }
+
+        // Edit data
+        function editData(id, tanggal, shift, mesin, produk, kg) {
+            editMode = true;
+            editId = id;
+
+            document.getElementById('input-tanggal').value = tanggal;
+            document.getElementById('input-shift').value = shift;
+            document.getElementById('input-mesin').value = mesin;
+            document.getElementById('input-produk').value = produk;
+            document.getElementById('input-kg').value = kg;
+
+            document.getElementById('submit-btn-text').textContent = 'Update Data';
+            
+            // Scroll ke form
+            document.querySelector('main').scrollIntoView({ behavior: 'smooth' });
+            
+            // Ensure form is visible
+            document.getElementById('form-section').style.display = 'block';
+            document.getElementById('toggle-form-btn').innerHTML = '<i class="fa-solid fa-chevron-up"></i> Sembunyikan';
+        }
+
+        // Delete data
+        async function deleteData(id, produk) {
+            if (!confirm(`Apakah Anda yakin ingin menghapus data produk "${produk}"?`)) {
+                return;
+            }
+
+            try {
+                const result = await fetchAPI(`/waste/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (result.success) {
+                    alert('✅ Data berhasil dihapus!');
+                    await updateDashboard();
+                } else {
+                    alert('❌ Gagal menghapus data: ' + result.error);
+                }
+            } catch (error) {
+                alert('❌ Error: ' + error.message);
+            }
+        }
+
+        // Ambil data untuk filter dropdown
+        async function loadFilterData() {
+            try {
+                const result = await fetchAPI('/waste/filters');
+                if (result.success) {
+                    filterData.tanggal = result.data.tanggal;
+                    filterData.produk = result.data.produk;
+
+                    // Populate dropdown tanggal
+                    result.data.tanggal.forEach(tgl => {
+                        const opt = document.createElement('option');
+                        opt.value = tgl;
+                        opt.textContent = formatTanggal(tgl);
+                        filterDate.appendChild(opt);
+                    });
+
+                    // Populate dropdown produk
+                    result.data.produk.forEach(prod => {
+                        const opt = document.createElement('option');
+                        opt.value = prod;
+                        opt.textContent = prod;
+                        filterProduct.appendChild(opt);
+                    });
+                }
+            } catch (error) {
+                updateConnectionStatus(false);
+            }
+        }
+
+        // Update status koneksi
+        function updateConnectionStatus(connected) {
+            const statusEl = document.getElementById('connection-status');
+            const textEl = document.getElementById('connection-text');
+            
+            if (connected) {
+                statusEl.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+                textEl.textContent = 'Terhubung ke Database';
+            } else {
+                statusEl.className = 'w-2 h-2 rounded-full bg-red-500';
+                textEl.textContent = 'Tidak Terhubung ke Backend';
+            }
+        }
+
+        // ============================================
+        // FUNGSI UTAMA UPDATE DASHBOARD
+        // ============================================
+
+        async function updateDashboard() {
+            // Ambil nilai filter
+            const tanggal = filterDate.value;
+            const shift = filterShift.value;
+            const mesin = filterMachine.value;
+            const produk = filterProduct.value;
+
+            // Build query string
+            const queryParams = new URLSearchParams();
+            if (tanggal !== 'ALL') queryParams.append('tanggal', tanggal);
+            if (shift !== 'ALL') queryParams.append('shift', shift);
+            if (mesin !== 'ALL') queryParams.append('mesin', mesin);
+            if (produk !== 'ALL') queryParams.append('produk', produk);
+
+            const queryString = queryParams.toString();
+            const queryPrefix = queryString ? `?${queryString}` : '';
+
+            try {
+                // Fetch semua data secara paralel
+                const [kpiResult, dataResult, trendResult, machineResult, productResult] = await Promise.all([
+                    fetchAPI(`/waste/kpi${queryPrefix}`),
+                    fetchAPI(`/waste${queryPrefix}`),
+                    fetchAPI(`/waste/chart/trend${queryPrefix}`),
+                    fetchAPI(`/waste/chart/machine${queryPrefix}`),
+                    fetchAPI(`/waste/chart/product${queryPrefix}`)
+                ]);
+
+                updateConnectionStatus(true);
+
+                // Update KPI Cards
+                updateKPICards(kpiResult.data);
+
+                // Update Table
+                renderTable(dataResult.data);
+
+                // Update Charts
+                updateTrendChart(trendResult.data);
+                updateMachineChart(machineResult.data);
+                updateProductChart(productResult.data);
+
+            } catch (error) {
+                console.error('Error updating dashboard:', error);
+                updateConnectionStatus(false);
+            }
+        }
+
+        // ============================================
+        // UPDATE KPI CARDS
+        // ============================================
+
+        function updateKPICards(kpi) {
+            document.getElementById('card-total-kg').innerHTML = 
+                `${kpi.totalKg} <span class="text-sm font-medium text-slate-500">Kg</span>`;
+            
+            document.getElementById('card-top-machine').textContent = kpi.topMachine;
+            document.getElementById('card-top-machine-kg').textContent = 
+                kpi.topMachine !== 'N/A' ? `Total: ${kpi.topMachineKg} Kg` : 'Tidak ada data';
+            
+            document.getElementById('card-top-product').textContent = kpi.topProduct;
+            document.getElementById('card-top-product-kg').textContent = 
+                kpi.topProduct !== 'N/A' ? `Total: ${kpi.topProductKg} Kg` : 'Tidak ada data';
+            
+            document.getElementById('card-peak-date').textContent = formatTanggal(kpi.peakDate);
+            document.getElementById('card-peak-kg').textContent = 
+                kpi.peakDate !== 'N/A' ? `Total Hari Itu: ${kpi.peakKg} Kg` : 'Tidak ada data';
+        }
+
+        // ============================================
+        // UPDATE TABLE
+        // ============================================
+
+        function renderTable(data) {
+            const tableBody = document.getElementById('data-table-body');
+            document.getElementById('table-row-count').textContent = `${data.length} baris log`;
+            tableBody.innerHTML = '';
+
+            if (data.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-slate-400">Tidak ada data yang cocok dengan kriteria filter.</td></tr>`;
+                return;
+            }
+
+            data.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition-colors";
+                
+                // Set warna badge sesuai mesin
+                let machineBadgeClass = "bg-slate-100 text-slate-700";
+                if (item.mesin === 'SPIRAL 1') machineBadgeClass = "bg-red-50 text-red-700";
+                else if (item.mesin === 'SPIRAL 2') machineBadgeClass = "bg-orange-50 text-orange-700";
+                else if (item.mesin === 'ISHIDA') machineBadgeClass = "bg-yellow-50 text-yellow-700";
+                else if (item.mesin === 'AUTONIC') machineBadgeClass = "bg-blue-50 text-blue-700";
+
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-medium">${formatTanggalShort(item.tanggal)}</td>
+                    <td class="py-3 px-4">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${item.shift === 'PAGI' ? 'bg-emerald-50 text-emerald-700' : 'bg-purple-50 text-purple-700'}">
+                            ${item.shift}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold ${machineBadgeClass}">
+                            ${item.mesin}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 font-semibold text-slate-900">${item.produk}</td>
+                    <td class="py-3 px-4 text-right font-bold text-slate-900">${parseFloat(item.kg).toFixed(2)} Kg</td>
+                    <td class="py-3 px-4 text-center">
+                        <div class="flex items-center justify-center gap-2">
+                            <button onclick="editData(${item.id}, '${item.tanggal}', '${item.shift}', '${item.mesin}', '${item.produk}', ${item.kg})" 
+                                    class="text-blue-600 hover:text-blue-800 transition-colors" title="Edit">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button onclick="deleteData(${item.id}, '${item.produk}')" 
+                                    class="text-red-600 hover:text-red-800 transition-colors" title="Hapus">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        // ============================================
+        // UPDATE CHARTS
+        // ============================================
+
+        function updateTrendChart(data) {
+            // Format labels
+            const labels = data.labels.map(tgl => {
+                // Handle ISO format atau standard format
+                let date;
+                if (tgl.includes('T')) {
+                    date = new Date(tgl);
+                    const day = date.getDate();
+                    const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+                    return `${day} ${months[date.getMonth()]}`;
+                } else {
+                    const parts = tgl.split('-');
+                    if (parts.length === 3) {
+                        const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+                        return `${parseInt(parts[2])} ${months[parseInt(parts[1]) - 1]}`;
+                    }
+                }
+                return tgl;
+            });
+
+            trendChart.data.labels = labels;
+            trendChart.data.datasets[0].data = data.datasets['SPIRAL 1'] || [];
+            trendChart.data.datasets[1].data = data.datasets['SPIRAL 2'] || [];
+            trendChart.data.datasets[2].data = data.datasets['ISHIDA'] || [];
+            trendChart.data.datasets[3].data = data.datasets['AUTONIC'] || [];
+            trendChart.update();
+        }
+
+        function updateMachineChart(data) {
+            machineDonutChart.data.labels = data.labels;
+            machineDonutChart.data.datasets[0].data = data.values;
+            machineDonutChart.update();
+        }
+
+        function updateProductChart(data) {
+            productBarChart.data.labels = data.labels;
+            productBarChart.data.datasets[0].data = data.values;
+            productBarChart.update();
+        }
+
+        // ============================================
+        // INISIALISASI CHARTS
+        // ============================================
+
+        function initCharts() {
+            // 1. Inisialisasi Line Chart (Tren)
+            const ctxTrend = document.getElementById('trendChart').getContext('2d');
+            trendChart = new Chart(ctxTrend, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Spiral 1',
+                            data: [],
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.05)',
+                            tension: 0.3,
+                            borderWidth: 3,
+                            fill: true
+                        },
+                        {
+                            label: 'Spiral 2',
+                            data: [],
+                            borderColor: '#f97316',
+                            backgroundColor: 'rgba(249, 115, 22, 0.05)',
+                            tension: 0.3,
+                            borderWidth: 3,
+                            fill: true
+                        },
+                        {
+                            label: 'Ishida',
+                            data: [],
+                            borderColor: '#eab308',
+                            backgroundColor: 'rgba(234, 179, 8, 0.05)',
+                            tension: 0.3,
+                            borderWidth: 3,
+                            fill: true
+                        },
+                        {
+                            label: 'Autonic',
+                            data: [],
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.05)',
+                            tension: 0.3,
+                            borderWidth: 3,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Plus Jakarta Sans', weight: '500' } } }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: 'Berat (Kg)', font: { family: 'Plus Jakarta Sans', weight: 'bold' } },
+                            grid: { borderDash: [5, 5] }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+
+            // 2. Inisialisasi Donut Chart (Kontribusi Mesin)
+            const ctxDonut = document.getElementById('machineDonutChart').getContext('2d');
+            machineDonutChart = new Chart(ctxDonut, {
+                type: 'doughnut',
+                data: {
+                    labels: ['SPIRAL 1', 'SPIRAL 2', 'ISHIDA', 'AUTONIC'],
+                    datasets: [{
+                        data: [0, 0, 0, 0],
+                        backgroundColor: ['#ef4444', '#f97316', '#eab308', '#3b82f6'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Plus Jakarta Sans', weight: '500' } } }
+                    },
+                    cutout: '65%'
+                }
+            });
+
+            // 3. Inisialisasi Bar Chart (Produk Teratas)
+            const ctxBar = document.getElementById('productBarChart').getContext('2d');
+            productBarChart = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Total Kerugian (Kg)',
+                        data: [],
+                        backgroundColor: '#f87171',
+                        borderRadius: 8,
+                        hoverBackgroundColor: '#ef4444'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: 'Berat (Kg)', font: { family: 'Plus Jakarta Sans', weight: 'bold' } },
+                            grid: { borderDash: [5, 5] }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ============================================
+        // MAIN INITIALIZATION
+        // ============================================
+
+        window.onload = async function() {
+            // Set tanggal hari ini sebagai default
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('input-tanggal').value = today;
+
+            initCharts();
+            await loadFilterData();
+            await updateDashboard();
+        };
+    </script>
+</body>
+</html>

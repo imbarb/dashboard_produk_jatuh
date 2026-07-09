@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Analisis Produk Jatuh</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+    <!-- Header / Navbar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-red-100 text-red-600 rounded-xl">
+                    <i class="fa-solid fa-chart-line text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-slate-900 tracking-tight">Dashboard Produk Jatuh (Waste Tracker)</h1>
+                    <p class="text-xs text-slate-500">Analisis Tren Mesin Spiral 1, Spiral 2, Ishida, & Autonic (Juni 2026)</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 text-xs bg-slate-100 px-3 py-1.5 rounded-lg text-slate-600 font-medium">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                Sistem Ter-update Otomatis
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Filter Bar -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-6 mb-8 shadow-sm">
+            <div class="flex items-center gap-2 mb-4">
+                <i class="fa-solid fa-filter text-slate-400"></i>
+                <h2 class="text-sm font-semibold text-slate-700 uppercase tracking-wider">Panel Filter Data</h2>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <!-- Filter Tanggal -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Tanggal</label>
+                    <select id="filter-date" onchange="updateDashboard()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
+                        <option value="ALL">Semua Tanggal</option>
+                        <option value="2026-06-10">10 Juni 2026</option>
+                        <option value="2026-06-11">11 Juni 2026</option>
+                        <option value="2026-06-12">12 Juni 2026</option>
+                        <option value="2026-06-13">13 Juni 2026</option>
+                        <option value="2026-06-14">14 Juni 2026</option>
+                        <option value="2026-06-15">15 Juni 2026</option>
+                    </select>
+                </div>
+                <!-- Filter Shift -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Shift Kerja</label>
+                    <select id="filter-shift" onchange="updateDashboard()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
+                        <option value="ALL">Semua Shift</option>
+                        <option value="PAGI">PAGI</option>
+                        <option value="MALAM">MALAM</option>
+                    </select>
+                </div>
+                <!-- Filter Mesin -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Mesin</label>
+                    <select id="filter-machine" onchange="updateDashboard()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
+                        <option value="ALL">Semua Mesin</option>
+                        <option value="SPIRAL 1">SPIRAL 1</option>
+                        <option value="SPIRAL 2">SPIRAL 2</option>
+                        <option value="ISHIDA">ISHIDA</option>
+                        <option value="AUTONIC">AUTONIC</option>
+                    </select>
+                </div>
+                <!-- Filter Produk -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Jenis Produk</label>
+                    <select id="filter-product" onchange="updateDashboard()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
+                        <option value="ALL">Semua Produk</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- KPI Cards / Ringkasan Cepat -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- Card 1: Total KG -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 flex items-center justify-between shadow-sm">
+                <div>
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Produk Jatuh</p>
+                    <h3 id="card-total-kg" class="text-3xl font-extrabold text-slate-900 mt-1">711.08 <span class="text-sm font-medium text-slate-500">Kg</span></h3>
+                    <p class="text-xs text-red-500 font-medium mt-1"><i class="fa-solid fa-arrow-trend-up"></i> Seluruh Mesin</p>
+                </div>
+                <div class="p-4 bg-red-50 text-red-600 rounded-xl">
+                    <i class="fa-solid fa-weight-scale text-2xl"></i>
+                </div>
+            </div>
+            <!-- Card 2: Top Waste Machine -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 flex items-center justify-between shadow-sm">
+                <div>
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Mesin Paling Bermasalah</p>
+                    <h3 id="card-top-machine" class="text-xl font-bold text-slate-900 mt-2">ISHIDA</h3>
+                    <p id="card-top-machine-kg" class="text-xs text-slate-500 mt-1">Total: 243.61 Kg</p>
+                </div>
+                <div class="p-4 bg-orange-50 text-orange-600 rounded-xl">
+                    <i class="fa-solid fa-gears text-2xl"></i>
+                </div>
+            </div>
+            <!-- Card 3: Top Waste Product -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 flex items-center justify-between shadow-sm">
+                <div>
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Produk Terbanyak Jatuh</p>
+                    <h3 id="card-top-product" class="text-xl font-bold text-slate-900 mt-2">CHIKUWA</h3>
+                    <p id="card-top-product-kg" class="text-xs text-slate-500 mt-1">Total: 318.16 Kg</p>
+                </div>
+                <div class="p-4 bg-yellow-50 text-yellow-600 rounded-xl">
+                    <i class="fa-solid fa-box-open text-2xl"></i>
+                </div>
+            </div>
+            <!-- Card 4: Peak Date -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 flex items-center justify-between shadow-sm">
+                <div>
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Tanggal Kejadian Puncak</p>
+                    <h3 id="card-peak-date" class="text-lg font-bold text-slate-900 mt-2">12 Juni 2026</h3>
+                    <p id="card-peak-kg" class="text-xs text-slate-500 mt-1">Total Hari Itu: 154.60 Kg</p>
+                </div>
+                <div class="p-4 bg-blue-50 text-blue-600 rounded-xl">
+                    <i class="fa-solid fa-calendar-day text-2xl"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- Charts Grid -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+            <!-- Line Chart: Tren Mesin (Spiral 1, 2, Ishida, Autonic) -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm lg:col-span-2">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Grafik Tren Harian Per Mesin</h3>
+                        <p class="text-xs text-slate-500">Pergerakan bobot produk jatuh harian per lini mesin</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-red-50 text-red-700">
+                            <span class="w-1.5 h-1.5 rounded-full bg-red-600"></span> Tren
+                        </span>
+                    </div>
+                </div>
+                <div class="relative h-80">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Doughnut Chart: Kontribusi Mesin -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                <div class="mb-6">
+                    <h3 class="text-base font-bold text-slate-900">Porsi Kerugian per Mesin</h3>
+                    <p class="text-xs text-slate-500">Persentase kontribusi produk jatuh dari tiap stasiun kerja</p>
+                </div>
+                <div class="relative h-64 flex justify-center items-center">
+                    <canvas id="machineDonutChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bottom Grid: Bar chart for products and Data Table -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Bar Chart: Top Products -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm lg:col-span-1">
+                <div class="mb-6">
+                    <h3 class="text-base font-bold text-slate-900">5 Produk Dengan Waste Tertinggi</h3>
+                    <p class="text-xs text-slate-500">Kategori produk yang perlu perhatian khusus</p>
+                </div>
+                <div class="relative h-80">
+                    <canvas id="productBarChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Data Table -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm lg:col-span-2 flex flex-col">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Rincian Log Produk Jatuh</h3>
+                        <p class="text-xs text-slate-500">Daftar pencatatan real-time berdasarkan filter yang dipilih</p>
+                    </div>
+                    <span id="table-row-count" class="text-xs font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">-- baris data</span>
+                </div>
+                <div class="overflow-x-auto flex-1 max-h-80 border border-slate-100 rounded-xl">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-50 text-slate-400 font-semibold text-xs uppercase tracking-wider sticky top-0">
+                            <tr>
+                                <th class="py-3 px-4">Tanggal</th>
+                                <th class="py-3 px-4">Shift</th>
+                                <th class="py-3 px-4">Mesin</th>
+                                <th class="py-3 px-4">Produk</th>
+                                <th class="py-3 px-4 text-right">Berat (KG)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="data-table-body" class="divide-y divide-slate-100 text-slate-700">
+                            <!-- Rows injected here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-8 mt-16 text-center text-xs text-slate-400">
+        <p>&copy; 2026 Dashboard Waste Management. Dibuat khusus untuk perbaikan kualitas operasional lini produksi.</p>
+    </footer>
+
+    <!-- Logic Script -->
+    <script>
+        // Data hasil pembersihan dan pemrosesan dari file excel
+        const rawDataset = [{"Tanggal": "2026-06-10", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "BAKSO IKAN", "KG": 6.25}, {"Tanggal": "2026-06-10", "Shift": "PAGI", "Mesin": "SPIRAL 2", "Produk": "DUO TWIST", "KG": 9.1}, {"Tanggal": "2026-06-10", "Shift": "PAGI", "Mesin": "ISHIDA", "Produk": "CHIKUWA", "KG": 19.52}, {"Tanggal": "2026-06-10", "Shift": "PAGI", "Mesin": "AUTONIC", "Produk": "CHIKUWA", "KG": 8.15}, {"Tanggal": "2026-06-10", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "D.BULGOGI", "KG": 6.44}, {"Tanggal": "2026-06-10", "Shift": "PAGI", "Mesin": "SPIRAL 2", "Produk": "CUMI", "KG": 23.9}, {"Tanggal": "2026-06-10", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "CUMI", "KG": 3.1}, {"Tanggal": "2026-06-10", "Shift": "PAGI", "Mesin": "SPIRAL 2", "Produk": "BAKSO IKAN", "KG": 4.46}, {"Tanggal": "2026-06-10", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "DUO TWIST", "KG": 8.7}, {"Tanggal": "2026-06-10", "Shift": "PAGI", "Mesin": "SPIRAL 2", "Produk": "SIOMAY", "KG": 1.23}, {"Tanggal": "2026-06-10", "Shift": "PAGI", "Mesin": "SPIRAL 2", "Produk": "D. AYAM", "KG": 1.25}, {"Tanggal": "2026-06-10", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "DUO TWIST", "KG": 6.5}, {"Tanggal": "2026-06-10", "Shift": "MALAM", "Mesin": "SPIRAL 2", "Produk": "DUO TWIST", "KG": 10.65}, {"Tanggal": "2026-06-10", "Shift": "MALAM", "Mesin": "ISHIDA", "Produk": "CHIKUWA", "KG": 9.15}, {"Tanggal": "2026-06-10", "Shift": "MALAM", "Mesin": "AUTONIC", "Produk": "CHIKUWA", "KG": 4.4}, {"Tanggal": "2026-06-10", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "D. AYAM", "KG": 3.9}, {"Tanggal": "2026-06-10", "Shift": "MALAM", "Mesin": "SPIRAL 2", "Produk": "D. AYAM", "KG": 2.85}, {"Tanggal": "2026-06-10", "Shift": "MALAM", "Mesin": "AUTONIC", "Produk": "D. AYAM", "KG": 8.8}, {"Tanggal": "2026-06-10", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "BAKSO IKAN", "KG": 5.29}, {"Tanggal": "2026-06-10", "Shift": "MALAM", "Mesin": "SPIRAL 2", "Produk": "BAKSO IKAN", "KG": 6.99}, {"Tanggal": "2026-06-11", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "FISHROLL", "KG": 1.13}, {"Tanggal": "2026-06-11", "Shift": "PAGI", "Mesin": "ISHIDA", "Produk": "CHIKUWA", "KG": 6.65}, {"Tanggal": "2026-06-11", "Shift": "PAGI", "Mesin": "AUTONIC", "Produk": "CHIKUWA", "KG": 6.0}, {"Tanggal": "2026-06-11", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "BAKSO UDANG", "KG": 5.0}, {"Tanggal": "2026-06-11", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "SIOMAY", "KG": 3.3}, {"Tanggal": "2026-06-11", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "CUMI", "KG": 2.81}, {"Tanggal": "2026-06-11", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "D. AYAM", "KG": 4.62}, {"Tanggal": "2026-06-11", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "CRAB STICK", "KG": 1.49}, {"Tanggal": "2026-06-11", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "BAKSO UDANG", "KG": 5.21}, {"Tanggal": "2026-06-11", "Shift": "MALAM", "Mesin": "SPIRAL 2", "Produk": "D. AYAM", "KG": 4.79}, {"Tanggal": "2026-06-11", "Shift": "MALAM", "Mesin": "ISHIDA", "Produk": "CHIKUWA", "KG": 11.54}, {"Tanggal": "2026-06-11", "Shift": "MALAM", "Mesin": "AUTONIC", "Produk": "CHIKUWA", "KG": 12.7}, {"Tanggal": "2026-06-11", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "FISHROLL", "KG": 0.73}, {"Tanggal": "2026-06-11", "Shift": "MALAM", "Mesin": "SPIRAL 2", "Produk": "NUGGET", "KG": 2.1}, {"Tanggal": "2026-06-11", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "CUMI", "KG": 2.98}, {"Tanggal": "2026-06-11", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "CRAB STICK", "KG": 0.34}, {"Tanggal": "2026-06-11", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "SIOMAY", "KG": 0.38}, {"Tanggal": "2026-06-11", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "D. AYAM", "KG": 2.19}, {"Tanggal": "2026-06-12", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "CUMI", "KG": 4.91}, {"Tanggal": "2026-06-12", "Shift": "PAGI", "Mesin": "SPIRAL 2", "Produk": "D. AYAM", "KG": 2.22}, {"Tanggal": "2026-06-12", "Shift": "PAGI", "Mesin": "ISHIDA", "Produk": "CHIKUWA", "KG": 58.32}, {"Tanggal": "2026-06-12", "Shift": "PAGI", "Mesin": "AUTONIC", "Produk": "CHIKUWA", "KG": 7.73}, {"Tanggal": "2026-06-12", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "D. AYAM", "KG": 1.97}, {"--": "--", "Tanggal": "2026-06-12", "Shift": "PAGI", "Mesin": "SPIRAL 2", "Produk": "BAKSO UDANG", "KG": 3.55}, {"Tanggal": "2026-06-12", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "NUGGET", "KG": 0.42}, {"Tanggal": "2026-06-12", "Shift": "PAGI", "Mesin": "SPIRAL 2", "Produk": "CUMI", "KG": 3.87}, {"Tanggal": "2026-06-12", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "FISHROLL", "KG": 0.62}, {"Tanggal": "2026-06-12", "Shift": "PAGI", "Mesin": "SPIRAL 2", "Produk": "FISHROLL", "KG": 2.13}, {"Tanggal": "2026-06-12", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "OTAK2 12.5", "KG": 3.02}, {"Tanggal": "2026-06-12", "Shift": "PAGI", "Mesin": "SPIRAL 2", "Produk": "D. KEJU", "KG": 0.72}, {"Tanggal": "2026-06-12", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "CRAB STICK", "KG": 3.72}, {"Tanggal": "2026-06-12", "Shift": "PAGI", "Mesin": "SPIRAL 2", "Produk": "NUGGET", "KG": 1.71}, {"Tanggal": "2026-06-12", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "NUGGET", "KG": 0.27}, {"Tanggal": "2026-06-12", "Shift": "MALAM", "Mesin": "SPIRAL 2", "Produk": "D. KEJU", "KG": 7.85}, {"Tanggal": "2026-06-12", "Shift": "MALAM", "Mesin": "ISHIDA", "Produk": "CHIKUWA", "KG": 11.33}, {"Tanggal": "2026-06-12", "Shift": "MALAM", "Mesin": "AUTONIC", "Produk": "CHIKUWA", "KG": 10.46}, {"Tanggal": "2026-06-12", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "D. KEJU", "KG": 6.3}, {"Tanggal": "2026-06-12", "Shift": "MALAM", "Mesin": "SPIRAL 2", "Produk": "CUMI", "KG": 12.15}, {"Tanggal": "2026-06-12", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "CUMI", "KG": 3.83}, {"Tanggal": "2026-06-12", "Shift": "MALAM", "Mesin": "SPIRAL 2", "Produk": "CRAB STICK", "KG": 1.51}, {"Tanggal": "2026-06-12", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "OTAK2 12.5", "KG": 1.9}, {"Tanggal": "2026-06-12", "Shift": "MALAM", "Mesin": "SPIRAL 2", "Produk": "FISHROLL", "KG": 1.95}, {"Tanggal": "2026-06-12", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "CRAB STICK", "KG": 1.59}, {"Tanggal": "2026-06-12", "Shift": "MALAM", "Mesin": "SPIRAL 2", "Produk": "OTAK2 12.5", "KG": 0.55}, {"Tanggal": "2026-06-13", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "SIOMAY", "KG": 0.57}, {"Tanggal": "2026-06-13", "Shift": "PAGI", "Mesin": "SPIRAL 2", "Produk": "D. KEJU", "KG": 6.69}, {"Tanggal": "2026-06-13", "Shift": "PAGI", "Mesin": "ISHIDA", "Produk": "CHIKUWA", "KG": 50.9}, {"Tanggal": "2026-06-13", "Shift": "PAGI", "Mesin": "AUTONIC", "Produk": "CHIKUWA", "KG": 12.6}, {"Tanggal": "2026-06-13", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "OTAK2 12.5", "KG": 1.35}, {"Tanggal": "2026-06-13", "Shift": "PAGI", "Mesin": "SPIRAL 2", "Produk": "CUMI", "KG": 2.64}, {"Tanggal": "2026-06-13", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "CUMI", "KG": 4.13}, {"Tanggal": "2026-06-13", "Shift": "PAGI", "Mesin": "SPIRAL 2", "Produk": "OTAK2 12.5", "KG": 2.61}, {"Tanggal": "2026-06-13", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "BAKSO IKAN", "KG": 2.52}, {"Tanggal": "2026-06-13", "Shift": "PAGI", "Mesin": "SPIRAL 2", "Produk": "FISHROLL", "KG": 0.62}, {"Tanggal": "2026-06-13", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "NUGGET", "KG": 0.63}, {"Tanggal": "2026-06-13", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "D. KEJU", "KG": 4.09}, {"Tanggal": "2026-06-13", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "D. KEJU", "KG": 0.8}, {"Tanggal": "2026-06-13", "Shift": "MALAM", "Mesin": "SPIRAL 2", "Produk": "D. BOLOGNESE", "KG": 11.21}, {"Tanggal": "2026-06-13", "Shift": "MALAM", "Mesin": "ISHIDA", "Produk": "CHIKUWA", "KG": 13.9}, {"Tanggal": "2026-06-13", "Shift": "MALAM", "Mesin": "AUTONIC", "Produk": "CHIKUWA", "KG": 6.33}, {"Tanggal": "2026-06-13", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "FISH TOFU", "KG": 7.03}, {"Tanggal": "2026-06-13", "Shift": "MALAM", "Mesin": "SPIRAL 2", "Produk": "FISH TOFU", "KG": 0.23}, {"Tanggal": "2026-06-13", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "CUMI", "KG": 2.26}, {"Tanggal": "2026-06-13", "Shift": "MALAM", "Mesin": "SPIRAL 2", "Produk": "BAKSO IKAN", "KG": 7.92}, {"Tanggal": "2026-06-13", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "D. BOLOGNESE", "KG": 3.7}, {"Tanggal": "2026-06-13", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "SIOMAY", "KG": 1.38}, {"Tanggal": "2026-06-13", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "OTAK2 SGP", "KG": 0.3}, {"Tanggal": "2026-06-14", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "FISH TOFU", "KG": 2.0}, {"Tanggal": "2026-06-14", "Shift": "PAGI", "Mesin": "SPIRAL 2", "Produk": "OTAK2 12.5", "KG": 4.05}, {"Tanggal": "2026-06-14", "Shift": "PAGI", "Mesin": "ISHIDA", "Produk": "CHIKUWA", "KG": 18.58}, {"Tanggal": "2026-06-14", "Shift": "PAGI", "Mesin": "AUTONIC", "Produk": "CHIKUWA", "KG": 6.18}, {"Tanggal": "2026-06-14", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "BAKSO IKAN", "KG": 8.05}, {"Tanggal": "2026-06-14", "Shift": "PAGI", "Mesin": "SPIRAL 2", "Produk": "FISH TOFU", "KG": 1.51}, {"Tanggal": "2026-06-14", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "SIOMAY", "KG": 0.34}, {"Tanggal": "2026-06-14", "Shift": "PAGI", "Mesin": "SPIRAL 2", "Produk": "BAKSO IKAN", "KG": 9.14}, {"Tanggal": "2026-06-14", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "CUMI", "KG": 8.37}, {"Tanggal": "2026-06-14", "Shift": "PAGI", "Mesin": "SPIRAL 2", "Produk": "D. BOLOGNESE", "KG": 2.94}, {"Tanggal": "2026-06-14", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "D. SPICY", "KG": 1.64}, {"Tanggal": "2026-06-14", "Shift": "PAGI", "Mesin": "SPIRAL 2", "Produk": "FISHROLL", "KG": 4.0}, {"Tanggal": "2026-06-14", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "D. SPICY", "KG": 4.2}, {"Tanggal": "2026-06-14", "Shift": "MALAM", "Mesin": "SPIRAL 2", "Produk": "D. SPICY", "KG": 9.88}, {"Tanggal": "2026-06-14", "Shift": "MALAM", "Mesin": "ISHIDA", "Produk": "CHIKUWA", "KG": 10.52}, {"Tanggal": "2026-06-14", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "SIOMAY", "KG": 2.6}, {"Tanggal": "2026-06-14", "Shift": "MALAM", "Mesin": "SPIRAL 2", "Produk": "SIOMAY", "KG": 1.44}, {"Tanggal": "2026-06-14", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "BAKSO IKAN", "KG": 6.7}, {"Tanggal": "2026-06-14", "Shift": "MALAM", "Mesin": "SPIRAL 2", "Produk": "FISHROLL", "KG": 3.91}, {"Tanggal": "2026-06-14", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "FISH TOFU", "KG": 1.44}, {"Tanggal": "2026-06-14", "Shift": "MALAM", "Mesin": "SPIRAL 2", "Produk": "CUMI", "KG": 2.87}, {"--": "--", "Tanggal": "2026-06-15", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "CUMI", "KG": 2.71}, {"Tanggal": "2026-06-15", "Shift": "PAGI", "Mesin": "SPIRAL 2", "Produk": "CUMI", "KG": 4.09}, {"Tanggal": "2026-06-15", "Shift": "PAGI", "Mesin": "ISHIDA", "Produk": "CHIKUWA", "KG": 16.79}, {"Tanggal": "2026-06-15", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "D. SPICY", "KG": 0.78}, {"Tanggal": "2026-06-15", "Shift": "PAGI", "Mesin": "SPIRAL 2", "Produk": "D. SPICY", "KG": 1.49}, {"Tanggal": "2026-06-15", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "BAKSO IKAN", "KG": 2.76}, {"Tanggal": "2026-06-15", "Shift": "PAGI", "Mesin": "SPIRAL 1", "Produk": "FISH TOFU", "KG": 3.68}, {"Tanggal": "2026-06-15", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "FISH TOFU", "KG": 8.57}, {"Tanggal": "2026-06-15", "Shift": "MALAM", "Mesin": "SPIRAL 2", "Produk": "FISH TOFU", "KG": 2.82}, {"Tanggal": "2026-06-15", "Shift": "MALAM", "Mesin": "ISHIDA", "Produk": "CHIKUWA", "KG": 16.41}, {"Tanggal": "2026-06-15", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "FISHROLL", "KG": 6.67}, {"Tanggal": "2026-06-15", "Shift": "MALAM", "Mesin": "SPIRAL 2", "Produk": "CUMI", "KG": 1.45}, {"Tanggal": "2026-06-15", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "OTAK2 12.5", "KG": 3.07}, {"Tanggal": "2026-06-15", "Shift": "MALAM", "Mesin": "SPIRAL 2", "Produk": "OTAK2 12.5", "KG": 2.61}, {"Tanggal": "2026-06-15", "Shift": "MALAM", "Mesin": "SPIRAL 1", "Produk": "SIOMAY", "KG": 1.07}, {"Tanggal": "2026-06-15", "Shift": "MALAM", "Mesin": "SPIRAL 2", "Produk": "D. SPICY", "KG": 2.15}];
+
+        // Inisialisasi Chart secara global
+        let trendChart;
+        let machineDonutChart;
+        let productBarChart;
+
+        // Ambil elemen-elemen UI
+        const filterDate = document.getElementById('filter-date');
+        const filterShift = document.getElementById('filter-shift');
+        const filterMachine = document.getElementById('filter-machine');
+        const filterProduct = document.getElementById('filter-product');
+
+        // Isi drop-down produk secara dinamis
+        function populateProductFilter() {
+            const products = [...new Set(rawDataset.map(item => item.Produk))].sort();
+            products.forEach(prod => {
+                const opt = document.createElement('option');
+                opt.value = prod;
+                opt.textContent = prod;
+                filterProduct.appendChild(opt);
+            });
+        }
+
+        // Fungsi pemrosesan dan filter data
+        function getFilteredData() {
+            let data = [...rawDataset];
+            const tgl = filterDate.value;
+            const shift = filterShift.value;
+            const mesin = filterMachine.value;
+            const produk = filterProduct.value;
+
+            if (tgl !== 'ALL') data = data.filter(item => item.Tanggal === tgl);
+            if (shift !== 'ALL') data = data.filter(item => item.Shift === shift);
+            if (mesin !== 'ALL') data = data.filter(item => item.Mesin === mesin);
+            if (produk !== 'ALL') data = data.filter(item => item.Produk === produk);
+
+            return data;
+        }
+
+        // Update Kartu Statistik / KPI
+        function updateKPICards(filteredData) {
+            // 1. Total KG
+            const totalKg = filteredData.reduce((sum, item) => sum + item.KG, 0);
+            document.getElementById('card-total-kg').innerHTML = `${totalKg.toFixed(2)} <span class="text-sm font-medium text-slate-500">Kg</span>`;
+
+            // 2. Mesin Paling Bermasalah
+            const machineMap = {};
+            filteredData.forEach(item => {
+                machineMap[item.Mesin] = (machineMap[item.Mesin] || 0) + item.KG;
+            });
+            let topMachine = 'N/A';
+            let topMachineKg = 0;
+            Object.keys(machineMap).forEach(key => {
+                if (machineMap[key] > topMachineKg) {
+                    topMachine = key;
+                    topMachineKg = machineMap[key];
+                }
+            });
+            document.getElementById('card-top-machine').textContent = topMachine;
+            document.getElementById('card-top-machine-kg').textContent = topMachine !== 'N/A' ? `Total: ${topMachineKg.toFixed(2)} Kg` : 'Tidak ada data';
+
+            // 3. Produk Terbanyak Jatuh
+            const productMap = {};
+            filteredData.forEach(item => {
+                productMap[item.Produk] = (productMap[item.Produk] || 0) + item.KG;
+            });
+            let topProd = 'N/A';
+            let topProdKg = 0;
+            Object.keys(productMap).forEach(key => {
+                if (productMap[key] > topProdKg) {
+                    topProd = key;
+                    topProdKg = productMap[key];
+                }
+            });
+            document.getElementById('card-top-product').textContent = topProd;
+            document.getElementById('card-top-product-kg').textContent = topProd !== 'N/A' ? `Total: ${topProdKg.toFixed(2)} Kg` : 'Tidak ada data';
+
+            // 4. Hari Puncak
+            const dateMap = {};
+            filteredData.forEach(item => {
+                dateMap[item.Tanggal] = (dateMap[item.Tanggal] || 0) + item.KG;
+            });
+            let peakDate = 'N/A';
+            let peakKg = 0;
+            Object.keys(dateMap).forEach(key => {
+                if (dateMap[key] > peakKg) {
+                    peakDate = key;
+                    peakKg = dateMap[key];
+                }
+            });
+            
+            // Format Tanggal rapih
+            if (peakDate !== 'N/A') {
+                const parts = peakDate.split('-');
+                const formattedDate = `${parts[2]} Juni 2026`;
+                document.getElementById('card-peak-date').textContent = formattedDate;
+                document.getElementById('card-peak-kg').textContent = `Total Hari Itu: ${peakKg.toFixed(2)} Kg`;
+            } else {
+                document.getElementById('card-peak-date').textContent = 'N/A';
+                document.getElementById('card-peak-kg').textContent = 'Tidak ada data';
+            }
+        }
+
+        // Render data ke dalam tabel rincian
+        function renderTable(filteredData) {
+            const tableBody = document.getElementById('data-table-body');
+            document.getElementById('table-row-count').textContent = `${filteredData.length} baris log`;
+            tableBody.innerHTML = '';
+
+            if (filteredData.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-slate-400">Tidak ada data yang cocok dengan kriteria filter.</td></tr>`;
+                return;
+            }
+
+            filteredData.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition-colors";
+                
+                // Set warna badge sesuai mesin
+                let machineBadgeClass = "bg-slate-100 text-slate-700";
+                if(item.Mesin === 'SPIRAL 1') machineBadgeClass = "bg-red-50 text-red-700";
+                else if(item.Mesin === 'SPIRAL 2') machineBadgeClass = "bg-orange-50 text-orange-700";
+                else if(item.Mesin === 'ISHIDA') machineBadgeClass = "bg-yellow-50 text-yellow-700";
+                else if(item.Mesin === 'AUTONIC') machineBadgeClass = "bg-blue-50 text-blue-700";
+
+                const splitTgl = item.Tanggal.split('-');
+                const shortTgl = `${splitTgl[2]}/${splitTgl[1]}`;
+
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-medium">${shortTgl}</td>
+                    <td class="py-3 px-4">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${item.Shift === 'PAGI' ? 'bg-emerald-50 text-emerald-700' : 'bg-purple-50 text-purple-700'}">
+                            ${item.Shift}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold ${machineBadgeClass}">
+                            ${item.Mesin}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 font-semibold text-slate-900">${item.Produk}</td>
+                    <td class="py-3 px-4 text-right font-bold text-slate-900">${item.KG.toFixed(2)} Kg</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        // Logika Mengupdate Chart
+        function updateCharts(filteredData) {
+            // DATA UNTUK TREND LINE CHART
+            const tanggalUnik = ["2026-06-10", "2026-06-11", "2026-06-12", "2026-06-13", "2026-06-14", "2026-06-15"];
+            
+            // Siapkan struktur data per mesin
+            const machines = ['SPIRAL 1', 'SPIRAL 2', 'ISHIDA', 'AUTONIC'];
+            const trendDatasets = {
+                'SPIRAL 1': Array(6).fill(0),
+                'SPIRAL 2': Array(6).fill(0),
+                'ISHIDA': Array(6).fill(0),
+                'AUTONIC': Array(6).fill(0)
+            };
+
+            filteredData.forEach(item => {
+                const dateIdx = tanggalUnik.indexOf(item.Tanggal);
+                if (dateIdx !== -1 && trendDatasets[item.Mesin]) {
+                    trendDatasets[item.Mesin][dateIdx] += item.KG;
+                }
+            });
+
+            // Format tanggal untuk label grafik agar lebih bersih
+            const labelTanggal = tanggalUnik.map(t => {
+                const parts = t.split('-');
+                return `${parts[2]} Juni`;
+            });
+
+            trendChart.data.labels = labelTanggal;
+            trendChart.data.datasets[0].data = trendDatasets['SPIRAL 1'];
+            trendChart.data.datasets[1].data = trendDatasets['SPIRAL 2'];
+            trendChart.data.datasets[2].data = trendDatasets['ISHIDA'];
+            trendChart.data.datasets[3].data = trendDatasets['AUTONIC'];
+            trendChart.update();
+
+
+            // DATA UNTUK DONUT CHART (Mesin)
+            const machineTotals = machines.map(m => {
+                return filteredData.filter(item => item.Mesin === m).reduce((sum, item) => sum + item.KG, 0);
+            });
+            machineDonutChart.data.datasets[0].data = machineTotals;
+            machineDonutChart.update();
+
+
+            // DATA UNTUK BAR CHART (Top Products)
+            const productMap = {};
+            filteredData.forEach(item => {
+                productMap[item.Produk] = (productMap[item.Produk] || 0) + item.KG;
+            });
+            
+            const sortedProducts = Object.keys(productMap)
+                .map(key => ({ name: key, val: productMap[key] }))
+                .sort((a, b) => b.val - a.val)
+                .slice(0, 5); // Ambil 5 produk teratas
+
+            productBarChart.data.labels = sortedProducts.map(p => p.name);
+            productBarChart.data.datasets[0].data = sortedProducts.map(p => p.val);
+            productBarChart.update();
+        }
+
+        // Fungsi Utama untuk me-refresh semua visualisasi ketika filter berubah
+        function updateDashboard() {
+            const filteredData = getFilteredData();
+            updateKPICards(filteredData);
+            renderTable(filteredData);
+            updateCharts(filteredData);
+        }
+
+        // Inisialisasi awal saat halaman di-load pertama kali
+        window.onload = function() {
+            populateProductFilter();
+
+            // 1. Inisialisasi Line Chart (Tren)
+            const ctxTrend = document.getElementById('trendChart').getContext('2d');
+            trendChart = new Chart(ctxTrend, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Spiral 1',
+                            data: [],
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.05)',
+                            tension: 0.3,
+                            borderWidth: 3,
+                            fill: true
+                        },
+                        {
+                            label: 'Spiral 2',
+                            data: [],
+                            borderColor: '#f97316',
+                            backgroundColor: 'rgba(249, 115, 22, 0.05)',
+                            tension: 0.3,
+                            borderWidth: 3,
+                            fill: true
+                        },
+                        {
+                            label: 'Ishida',
+                            data: [],
+                            borderColor: '#eab308',
+                            backgroundColor: 'rgba(234, 179, 8, 0.05)',
+                            tension: 0.3,
+                            borderWidth: 3,
+                            fill: true
+                        },
+                        {
+                            label: 'Autonic',
+                            data: [],
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.05)',
+                            tension: 0.3,
+                            borderWidth: 3,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Plus Jakarta Sans', weight: '500' } } }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: 'Berat (Kg)', font: { family: 'Plus Jakarta Sans', weight: 'bold' } },
+                            grid: { borderDash: [5, 5] }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+
+            // 2. Inisialisasi Donut Chart (Kontribusi Mesin)
+            const ctxDonut = document.getElementById('machineDonutChart').getContext('2d');
+            machineDonutChart = new Chart(ctxDonut, {
+                type: 'doughnut',
+                data: {
+                    labels: ['SPIRAL 1', 'SPIRAL 2', 'ISHIDA', 'AUTONIC'],
+                    datasets: [{
+                        data: [0, 0, 0, 0],
+                        backgroundColor: ['#ef4444', '#f97316', '#eab308', '#3b82f6'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Plus Jakarta Sans', weight: '500' } } }
+                    },
+                    cutout: '65%'
+                }
+            });
+
+            // 3. Inisialisasi Bar Chart (Produk Teratas)
+            const ctxBar = document.getElementById('productBarChart').getContext('2d');
+            productBarChart = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Total Kerugian (Kg)',
+                        data: [],
+                        backgroundColor: '#f87171',
+                        borderRadius: 8,
+                        hoverBackgroundColor: '#ef4444'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: 'Berat (Kg)', font: { family: 'Plus Jakarta Sans', weight: 'bold' } },
+                            grid: { borderDash: [5, 5] }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+
+            // Jalankan update pertama kali
+            updateDashboard();
+        }
+    </script>
+</body>
+</html>
